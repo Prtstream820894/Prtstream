@@ -36,13 +36,14 @@ export default {
 
       const targetLiveKey = "✨✦ʟɪᴠᴇ ᴇᴠᴇɴᴛꜱ✦✨";
       const targetLiveStreamKey = "✨✦ʟɪᴠᴇ ꜱᴛʀᴇᴀᴍ✦✨";
+      const new4kKey = "🎬 new 4k";
 
-      // Standard Group Order (Live Event ke thik neeche Live Stream)
+      // Standard Group Order (🎬 new 4k ke turant baad dynamic ${groupName} STREAM groups aayenge)
       const groupOrder = [
         targetLiveKey,
         targetLiveStreamKey,
         "new movies",
-        "🎬 new 4k",
+        new4kKey,
         "Sony Channels ",
         "latest movies",
         "filmyfy latest",
@@ -67,11 +68,28 @@ export default {
 
       let groupedChannels = {};
       for (let j = 0; j < allGroups.length; j++) groupedChannels[allGroups[j]] = [];
+
+      // 🎬 new 4k ke neeche aane wale dynamic `❚█══🔴 ${groupName} STREAM══█❚` groups
+      let customStreamGroups = {};
+      let customStreamOrder = [];
+
       let otherChannels = [];
+
+      const formatCustomStreamGroup = (rawGroup) => {
+        const cleaned = rawGroup
+          .replace(/❚█══🔴|══█❚/g, "")
+          .replace(/\bstream\b/gi, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toUpperCase();
+        const groupName = cleaned || "CUSTOM";
+        return `❚█══🔴 ${groupName} STREAM══█❚`;
+      };
 
       for (let i = 0; i < channels.length; i++) {
         const ch = channels[i];
-        const groupLower = ch.groupTitle.trim().toLowerCase();
+        const rawGroup = ch.groupTitle.trim();
+        const groupLower = rawGroup.toLowerCase();
 
         const updateGroup = (newGroup) => {
           if (/group-title=["'][^"']+["']/i.test(ch.extinf)) {
@@ -84,9 +102,17 @@ export default {
         if (groupLower.includes("upcoming")) {
           updateGroup("✨Upcoming Events✨");
           groupedChannels["✨Upcoming Events✨"].push(ch);
-        } else if (groupLower.includes("live stream") || groupLower.includes("ʟɪᴠᴇ ꜱᴛʀᴇᴀᴍ") || groupLower.includes("ꜱᴛʀᴇᴀᴍ")) {
+        } else if (groupLower.includes("live stream") || groupLower.includes("ʟɪᴠᴇ ꜱᴛʀᴇᴀᴍ")) {
           updateGroup(targetLiveStreamKey);
           groupedChannels[targetLiveStreamKey].push(ch);
+        } else if (groupLower.includes("stream") || groupLower.includes("ꜱᴛʀᴇᴀᴍ")) {
+          const formattedGroup = formatCustomStreamGroup(rawGroup);
+          updateGroup(formattedGroup);
+          if (!customStreamGroups[formattedGroup]) {
+            customStreamGroups[formattedGroup] = [];
+            customStreamOrder.push(formattedGroup);
+          }
+          customStreamGroups[formattedGroup].push(ch);
         } else if (groupLower.includes("live") || groupLower.includes("event") || groupLower.includes("ʟɪᴠᴇ") || groupLower.includes("ᴇᴠᴇɴᴛ")) {
           updateGroup(targetLiveKey);
           groupedChannels[targetLiveKey].push(ch);
@@ -102,8 +128,8 @@ export default {
         } else if (groupLower === "sports") groupedChannels["sports"].push(ch);
         else if (groupLower.includes("new movies")) groupedChannels["new movies"].push(ch);
         else if (groupLower.includes("🎬 new 4k") || groupLower.includes("hub movies")) {
-          updateGroup("🎬 new 4k");
-          groupedChannels["🎬 new 4k"].push(ch);
+          updateGroup(new4kKey);
+          groupedChannels[new4kKey].push(ch);
         } else if (groupLower.includes("sony channels")) {
           updateGroup("Sony Channels ");
           groupedChannels["Sony Channels "].push(ch);
@@ -127,34 +153,33 @@ export default {
 
       let output = [headerLines.length > 0 ? headerLines.join("\n") : "#EXTM3U"];
 
-      // 1. Pehle normal groups print honge
-      for (let i = 0; i < groupOrder.length; i++) {
-        const chList = groupedChannels[groupOrder[i]];
+      const appendChannelList = (chList) => {
         for (let j = 0; j < chList.length; j++) {
           const ch = chList[j];
           output.push(ch.extinf);
           if (ch.extraMetadata.length > 0) output.push(ch.extraMetadata.join("\n"));
           output.push(ch.url);
+        }
+      };
+
+      // 1. Pehle normal groups print honge (🎬 new 4k ke turant baad customStreamOrder)
+      for (let i = 0; i < groupOrder.length; i++) {
+        const key = groupOrder[i];
+        appendChannelList(groupedChannels[key]);
+
+        if (key === new4kKey) {
+          for (let s = 0; s < customStreamOrder.length; s++) {
+            appendChannelList(customStreamGroups[customStreamOrder[s]]);
+          }
         }
       }
 
       // 2. Phir other/uncategorized channels print honge
-      for (let i = 0; i < otherChannels.length; i++) {
-        const ch = otherChannels[i];
-        output.push(ch.extinf);
-        if (ch.extraMetadata.length > 0) output.push(ch.extraMetadata.join("\n"));
-        output.push(ch.url);
-      }
+      appendChannelList(otherChannels);
 
       // 3. Sabse Last mein Adult / 18+ / Porn groups print honge
       for (let i = 0; i < adultGroups.length; i++) {
-        const chList = groupedChannels[adultGroups[i]];
-        for (let j = 0; j < chList.length; j++) {
-          const ch = chList[j];
-          output.push(ch.extinf);
-          if (ch.extraMetadata.length > 0) output.push(ch.extraMetadata.join("\n"));
-          output.push(ch.url);
-        }
+        appendChannelList(groupedChannels[adultGroups[i]]);
       }
 
       return new Response(output.join("\n"), {
