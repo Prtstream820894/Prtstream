@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   
     const url5 = "https://raw.githubusercontent.com/PRTSTREAM/Duplalist/refs/heads/main/playlist.m3u";
     const url6 = "https://toffybd-queen-b093.prtstream.workers.dev/";
-const url7 = "";
+const url7 = "https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u";
     const fetchWithTimeout = async (url, ms = 8000) => {
       if (!url) return "";
 
