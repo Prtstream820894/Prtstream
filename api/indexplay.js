@@ -10,14 +10,16 @@ export default async function handler(req, res) {
   try {
     const url1 = "https://lucky-hat-6f1c.poonamchouhan076.workers.dev/";
     const url2 = "https://raw.githubusercontent.com/Prtstream820894/New-pr-movies-/refs/heads/main/playlist.m3u";
-    const url3 = "https://raw.githubusercontent.com/Prtstream820894/Prtlive_stream/refs/heads/main/playlist.m3u";
-    const url4 = "https://raw.githubusercontent.com/poonamchouhan828/xnxx/refs/heads/main/playlist.m3u";
+    const url3 = "https://raw.githubusercontent.com/Prtstream820894/Prtlive_stream/refs/heads/main/playlist.m3u"; // Nayi playlist add ki gayi hai
+    const url4 = "https://raw.githubusercontent.com/poonamchouhan828/xnxx/refs/heads/main/playlist.m3u"; // Nayi NCC playlist add k
     const url5 = "https://raw.githubusercontent.com/PRTSTREAM/Duplalist/refs/heads/main/playlist.m3u";
     const url6 = "https://toffybd-queen-b093.prtstream.workers.dev/";
     const url7 = "https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u";
 
-    const fetchWithTimeout = async (url, ms = 10000, label = "playlist") => {
-      if (!url) return { text: "", error: `${label}: empty URL` };
+    const ONE_MINUTE = 60000;
+
+    const fetchWithTimeout = async (url, ms = ONE_MINUTE) => {
+      if (!url) return "";
 
       const controller = new AbortController();
       const id = setTimeout(() => controller.abort(), ms);
@@ -44,60 +46,58 @@ export default async function handler(req, res) {
           }),
         });
 
-        const text = await response.text();
-
         if (!response.ok) {
-          console.error(`${label} HTTP ${response.status} from ${url}:`, text.slice(0, 200));
-          return { text: "", error: `${label} failed with HTTP ${response.status}` };
+          console.error(`Skipping ${url}: HTTP ${response.status}`);
+          return "";
         }
 
-        if (!text || !text.trim()) {
-          return { text: "", error: `${label} returned an empty response` };
-        }
-
-        return { text, error: null };
+        return await response.text();
       } catch (err) {
-        const reason = err.name === "AbortError" ? `timed out after ${ms}ms` : err.message;
-        console.error(`Fetch failed for ${label} (${url}):`, reason);
-        return { text: "", error: `${label} (${url}) ${reason}` };
+        console.error(`Skipping ${url}: ${err.message}`);
+        return "";
       } finally {
         clearTimeout(id);
       }
     };
 
-    const results = await Promise.all([
-      fetchWithTimeout(url1, 25000, "Main playlist (url1)"),
-      fetchWithTimeout(url2, 30000, "url2"),
-      fetchWithTimeout(url3, 20000, "url3"),
-      fetchWithTimeout(url4, 20000, "url4"),
-      fetchWithTimeout(url5, 20000, "url5"),
-      fetchWithTimeout(url6, 20000, "url6"),
-      fetchWithTimeout(url7, 20000, "url7"),
+    const responses = await Promise.all([
+      fetchWithTimeout(url1, ONE_MINUTE),
+      fetchWithTimeout(url2, ONE_MINUTE),
+      fetchWithTimeout(url3, ONE_MINUTE),
+      fetchWithTimeout(url4, ONE_MINUTE),
+      fetchWithTimeout(url5, ONE_MINUTE),
+      fetchWithTimeout(url6, ONE_MINUTE),
+      fetchWithTimeout(url7, ONE_MINUTE),
     ]);
 
-    const mainResult = results[0];
-    if (!mainResult.text.trim()) {
-      return res.status(502).send(`Main playlist failed: ${mainResult.error || "unknown error"}`);
-    }
+    let finalPlaylist = "";
+    let hasMainHeader = false;
 
-    let finalPlaylist = mainResult.text.replace(/\r/g, "").trim();
-    if (!finalPlaylist.startsWith("#EXTM3U")) {
-      finalPlaylist = "#EXTM3U\n" + finalPlaylist;
-    }
+    for (let i = 0; i < responses.length; i++) {
+      const rawData = responses[i];
+      if (!rawData || !rawData.trim()) {
+        // 1 minute me data nahi aaya ya empty hai -> skip
+        continue;
+      }
 
-    for (let i = 1; i < results.length; i++) {
-      const rawData = results[i].text;
+      const normalized = rawData.replace(/\r/g, "").trim();
+      if (!normalized) continue;
 
-      if (rawData && rawData.trim()) {
-        const cleaned = rawData
-          .replace(/#EXTM3U/gi, "")
-          .replace(/\r/g, "")
-          .trim();
-
+      if (!hasMainHeader) {
+        finalPlaylist = normalized.startsWith("#EXTM3U")
+          ? normalized
+          : "#EXTM3U\n" + normalized;
+        hasMainHeader = true;
+      } else {
+        const cleaned = normalized.replace(/#EXTM3U/gi, "").trim();
         if (cleaned) {
           finalPlaylist += "\n" + cleaned;
         }
       }
+    }
+
+    if (!finalPlaylist.trim()) {
+      return res.status(502).send("Koi bhi playlist 1 minute me load nahi ho saki");
     }
 
     res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
