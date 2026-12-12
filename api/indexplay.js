@@ -15,6 +15,7 @@ export default async function handler(req, res) {
     const url5 = "https://raw.githubusercontent.com/PRTSTREAM/Duplalist/refs/heads/main/playlist.m3u";
     const url6 = "https://toffybd-queen-b093.prtstream.workers.dev/";
     const url7 = "https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u";
+    const url8 = "https://plutot-tv.prtstream.workers.dev/";
 
     const ONE_MINUTE = 60000;
 
@@ -68,6 +69,7 @@ export default async function handler(req, res) {
       fetchWithTimeout(url5, ONE_MINUTE),
       fetchWithTimeout(url6, ONE_MINUTE),
       fetchWithTimeout(url7, ONE_MINUTE),
+      fetchWithTimeout(url8, ONE_MINUTE),
     ]);
 
     let finalPlaylist = "";
