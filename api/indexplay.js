@@ -9,7 +9,7 @@ export default async function handler(req, res) {
 
   try {
     const url1 = "https://lucky-hat-6f1c.poonamchouhan076.workers.dev/";
-    const url2 = "https://raw.githubusercontent.com/Prtstream820894/New-pr-movies-/refs/heads/main/playlist.m3u";
+    const url2 = "";
     const url3 = "https://raw.githubusercontent.com/Prtstream820894/Prtlive_stream/refs/heads/main/playlist.m3u"; // Nayi playlist add ki gayi hai
     const url4 = "https://raw.githubusercontent.com/poonamchouhan828/xnxx/refs/heads/main/playlist.m3u"; // Nayi NCC playlist add k
     const url5 = "https://raw.githubusercontent.com/PRTSTREAM/Duplalist/refs/heads/main/playlist.m3u";
